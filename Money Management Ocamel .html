@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Manajemen Keuangan Pribadi Ocamell</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --primary: #4f46e5;
+        --success: #10b981;
+        --danger: #ef4444;
+      }
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f3f4f6;
+      }
+      /* Custom scrollbar for transaction list */
+      #transaction-list {
+        max-height: 550px;
+        overflow-y: auto;
+      }
+      .transaction-card {
+        transition: all 0.2s ease-in-out;
+      }
+      .transaction-card:hover {
+        box-shadow: 0 6px 10px -3px rgba(0, 0, 0, 0.1),
+          0 2px 4px -2px rgba(0, 0, 0, 0.06);
+        transform: translateY(-3px);
+      }
+      /* Style for inputs */
+      input[type="text"],
+      input[type="number"],
+      input[type="datetime-local"],
+      select {
+        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+      }
+      input:focus,
+      select:focus {
+        @apply ring-indigo-500 border-indigo-500 shadow-lg shadow-indigo-100/50;
+      }
+    </style>
+  </head>
+  <body class="p-4 md:p-8">
+    <div class="max-w-5xl mx-auto">
+      <header class="text-center mb-12 bg-white p-6 rounded-xl shadow-md">
+        <h1 class="text-4xl font-extrabold text-gray-900 mb-2 tracking-tight">
+          <span class="text-indigo-600">Pro</span> Keuangan Pribadi Ocamel
+        </h1>
+        <p class="text-gray-500 text-base">
+          Kontrol penuh atas Pemasukan dan Pengeluaran Tuan ku. Diperbarui
+          secara *real-time*.
+        </p>
+      </header>
+
+      <!-- Ringkasan Saldo (Balance Summary) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+        <!-- Total Saldo -->
+        <div
+          id="balance-card"
+          class="bg-white p-6 rounded-xl shadow-2xl border-b-4 border-indigo-600 transition duration-300 transform hover:scale-[1.01]"
+        >
+          <div class="flex items-center space-x-3">
+            <!-- SVG Icon for Balance -->
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-8 w-8 text-indigo-500"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="3" y="10" width="18" height="12" rx="2" />
+              <path d="M7 10V5a3 3 0 0 1 6 0v5" />
+            </svg>
+            <div>
+              <p
+                class="text-sm font-medium text-gray-500 uppercase tracking-wider"
+              >
+                Saldo Bersih
+              </p>
+              <p
+                id="total-balance"
+                class="text-4xl font-extrabold text-gray-900 mt-1"
+              >
+                Rp 0
+              </p>
+            </div>
+          </div>
+        </div>
+        <!-- Total Pemasukan -->
+        <div
+          class="bg-white p-6 rounded-xl shadow-lg border-b-4 border-green-500 transition duration-300 transform hover:scale-[1.01]"
+        >
+          <div class="flex items-center space-x-3">
+            <!-- SVG Icon for Income -->
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-8 w-8 text-green-500"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <line x1="12" y1="19" x2="12" y2="5" />
+              <polyline points="5 12 12 5 19 12" />
+            </svg>
+            <div>
+              <p
+                class="text-sm font-medium text-gray-500 uppercase tracking-wider"
+              >
+                Total Pemasukan
+              </p>
+              <p
+                id="total-income"
+                class="text-4xl font-extrabold text-green-600 mt-1"
+              >
+                Rp 0
+              </p>
+            </div>
+          </div>
+        </div>
+        <!-- Total Pengeluaran -->
+        <div
+          class="bg-white p-6 rounded-xl shadow-lg border-b-4 border-red-500 transition duration-300 transform hover:scale-[1.01]"
+        >
+          <div class="flex items-center space-x-3">
+            <!-- SVG Icon for Expense -->
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-8 w-8 text-red-500"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <polyline points="19 12 12 19 5 12" />
+            </svg>
+            <div>
+              <p
+                class="text-sm font-medium text-gray-500 uppercase tracking-wider"
+              >
+                Total Pengeluaran
+              </p>
+              <p
+                id="total-expense"
+                class="text-4xl font-extrabold text-red-600 mt-1"
+              >
+                Rp 0
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kontainer Utama: Form dan Riwayat -->
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+        <!-- Formulir Transaksi Baru (New Transaction Form) - 2 kolom -->
+        <div
+          class="lg:col-span-2 bg-white p-6 md:p-8 rounded-xl shadow-2xl h-fit sticky top-8"
+        >
+          <h2 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-3">
+            Input Transaksi
+          </h2>
+
+          <form id="transaction-form" class="space-y-5">
+            <!-- Tipe Transaksi (Type) -->
+            <div>
+              <label
+                for="transaction-type"
+                class="block text-sm font-semibold text-gray-700"
+                >Jenis Transaksi</label
+              >
+              <select
+                id="transaction-type"
+                required
+                class="mt-1 block w-full py-3 px-4 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-lg shadow-sm"
+              >
+                <option value="income">Pemasukan (Tambah Saldo)</option>
+                <option value="expense">Pengeluaran (Potong Saldo)</option>
+              </select>
+            </div>
+
+            <!-- Deskripsi (Description) -->
+            <div>
+              <label
+                for="description"
+                class="block text-sm font-semibold text-gray-700"
+                >Deskripsi/Sumber</label
+              >
+              <input
+                type="text"
+                id="description"
+                placeholder="Contoh: Gaji, Belanja Mingguan"
+                required
+                class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border"
+              />
+            </div>
+
+            <!-- Jumlah (Amount) -->
+            <div>
+              <label
+                for="amount"
+                class="block text-sm font-semibold text-gray-700"
+                >Jumlah (Rp)</label
+              >
+              <input
+                type="number"
+                id="amount"
+                placeholder="Contoh: 500000"
+                min="1"
+                required
+                class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border"
+              />
+            </div>
+
+            <!-- Tanggal dan Waktu (Date and Time) -->
+            <div>
+              <label
+                for="datetime"
+                class="block text-sm font-semibold text-gray-700"
+                >Tanggal & Waktu</label
+              >
+              <input
+                type="datetime-local"
+                id="datetime"
+                required
+                class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border"
+              />
+            </div>
+
+            <!-- Tombol Submit -->
+            <button
+              type="submit"
+              class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-lg text-lg font-bold text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-150 ease-in-out transform hover:scale-[1.01]"
+            >
+              Catat Transaksi
+            </button>
+          </form>
+        </div>
+
+        <!-- Daftar Transaksi (Transaction List) - 3 kolom -->
+        <div class="lg:col-span-3 bg-white p-6 md:p-8 rounded-xl shadow-2xl">
+          <h2 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-3">
+            Riwayat Transaksi
+          </h2>
+
+          <!-- Loading Indicator -->
+          <div id="loading-indicator" class="text-center py-10 text-gray-500">
+            Memuat data...
+          </div>
+
+          <!-- List Container -->
+          <div id="transaction-list" class="space-y-4">
+            <!-- Transaksi akan dirender di sini oleh JavaScript -->
+          </div>
+
+          <!-- No Data Message -->
+          <p
+            id="no-data-message"
+            class="text-center py-10 text-gray-500 italic hidden text-lg"
+          >
+            Belum ada transaksi. Ayo mulai mencatat!
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL EDIT (Edit Modal) -->
+    <div
+      id="edit-modal"
+      class="fixed inset-0 bg-gray-900 bg-opacity-70 hidden flex items-center justify-center p-4 z-50 transition-opacity duration-300"
+    >
+      <div
+        class="bg-white rounded-xl p-6 md:p-8 w-full max-w-lg shadow-2xl transform transition-transform duration-300 scale-95 border-t-4 border-indigo-600"
+      >
+        <h3 class="text-2xl font-bold text-gray-800 mb-6">
+          Ubah Detail Transaksi
+        </h3>
+        <form id="edit-form" class="space-y-5">
+          <input type="hidden" id="edit-id" />
+
+          <div>
+            <label
+              for="edit-type"
+              class="block text-sm font-semibold text-gray-700"
+              >Jenis Transaksi</label
+            >
+            <select
+              id="edit-type"
+              required
+              class="mt-1 block w-full py-3 px-4 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-lg shadow-sm"
+            >
+              <option value="income">Pemasukan</option>
+              <option value="expense">Pengeluaran</option>
+            </select>
+          </div>
+
+          <div>
+            <label
+              for="edit-description"
+              class="block text-sm font-semibold text-gray-700"
+              >Deskripsi/Sumber</label
+            >
+            <input
+              type="text"
+              id="edit-description"
+              required
+              class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border"
+            />
+          </div>
+
+          <div>
+            <label
+              for="edit-amount"
+              class="block text-sm font-semibold text-gray-700"
+              >Jumlah (Rp)</label
+            >
+            <input
+              type="number"
+              id="edit-amount"
+              min="1"
+              required
+              class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border"
+            />
+          </div>
+
+          <div>
+            <label
+              for="edit-datetime"
+              class="block text-sm font-semibold text-gray-700"
+              >Tanggal & Waktu</label
+            >
+            <input
+              type="datetime-local"
+              id="edit-datetime"
+              required
+              class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border"
+            />
+          </div>
+
+          <div class="flex justify-end space-x-3 mt-6 pt-4 border-t">
+            <button
+              type="button"
+              onclick="closeEditModal()"
+              class="py-2 px-4 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-150"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              class="py-2 px-4 border border-transparent rounded-lg shadow-md text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition duration-150"
+            >
+              Simpan Perubahan
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI HAPUS BARU (Custom Delete Confirmation Modal) -->
+    <div
+      id="delete-confirm-modal"
+      class="fixed inset-0 bg-gray-900 bg-opacity-70 hidden flex items-center justify-center p-4 z-50 transition-opacity duration-300"
+    >
+      <div
+        class="bg-white rounded-xl p-6 md:p-8 w-full max-w-sm shadow-2xl transform transition-transform duration-300 scale-95 border-t-4 border-red-600"
+      >
+        <div class="text-center">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="mx-auto h-12 w-12 text-red-500"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+            />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <h3 class="mt-4 text-xl font-bold text-gray-900">
+            Konfirmasi Penghapusan
+          </h3>
+          <p class="mt-2 text-sm text-gray-500">
+            Apakah Anda yakin ingin menghapus transaksi ini? Tindakan ini tidak
+            dapat dibatalkan. Saldo Anda akan dihitung ulang secara otomatis.
+          </p>
+        </div>
+        <div class="mt-6 flex justify-end space-x-3">
+          <button
+            type="button"
+            onclick="closeDeleteModal()"
+            class="py-2 px-4 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-100 focus:outline-none transition duration-150"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            onclick="executeDelete()"
+            class="py-2 px-4 border border-transparent rounded-lg shadow-md text-sm font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition duration-150"
+          >
+            Ya, Hapus
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Firebase Imports -->
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+      import {
+        getAuth,
+        signInAnonymously,
+        signInWithCustomToken,
+        onAuthStateChanged,
+      } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+      import {
+        getFirestore,
+        collection,
+        addDoc,
+        onSnapshot,
+        query,
+        orderBy,
+        doc,
+        updateDoc,
+        deleteDoc,
+        serverTimestamp,
+        Timestamp,
+      } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+      import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+      // Atur level log untuk melihat pesan debug Firestore
+      setLogLevel("Debug");
+
+      // Variabel global dari lingkungan Canvas
+      const appId =
+        typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+      const firebaseConfig = JSON.parse(
+        typeof __firebase_config !== "undefined" ? __firebase_config : "{}"
+      );
+      const initialAuthToken =
+        typeof __initial_auth_token !== "undefined"
+          ? __initial_auth_token
+          : null;
+
+      // Inisialisasi Firebase
+      const app = initializeApp(firebaseConfig);
+      const db = getFirestore(app);
+      const auth = getAuth(app);
+
+      let userId = null;
+      let isAuthReady = false;
+      let transactionToDeleteId = null; // Variabel baru untuk menyimpan ID transaksi yang akan dihapus
+
+      // Dapatkan elemen UI
+      const transactionForm = document.getElementById("transaction-form");
+      const transactionList = document.getElementById("transaction-list");
+      const totalBalanceEl = document.getElementById("total-balance");
+      const totalIncomeEl = document.getElementById("total-income");
+      const totalExpenseEl = document.getElementById("total-expense");
+      const balanceCard = document.getElementById("balance-card");
+      const loadingIndicator = document.getElementById("loading-indicator");
+      const noDataMessage = document.getElementById("no-data-message");
+      const editModal = document.getElementById("edit-modal");
+      const editForm = document.getElementById("edit-form");
+      const deleteConfirmModal = document.getElementById(
+        "delete-confirm-modal"
+      ); // Elemen modal hapus baru
+
+      // Fungsi utilitas untuk format mata uang IDR
+      const formatCurrency = (amount) => {
+        return new Intl.NumberFormat("id-ID", {
+          style: "currency",
+          currency: "IDR",
+          minimumFractionDigits: 0,
+        }).format(amount);
+      };
+
+      // Fungsi untuk mengonversi objek Date menjadi format datetime-local string (YYYY-MM-DDThh:mm)
+      const dateToDatetimeLocal = (date) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        const hours = String(date.getHours()).padStart(2, "0");
+        const minutes = String(date.getMinutes()).padStart(2, "0");
+        return `${year}-${month}-${day}T${hours}:${minutes}`;
+      };
+
+      // Atur tanggal dan waktu default pada input form ke waktu sekarang
+      document.getElementById("datetime").value = dateToDatetimeLocal(
+        new Date()
+      );
+
+      // --- AUTENTIKASI DAN FIREBASE SETUP ---
+      onAuthStateChanged(auth, async (user) => {
+        if (user) {
+          userId = user.uid;
+        } else {
+          try {
+            if (initialAuthToken) {
+              // Gunakan token kustom jika tersedia
+              await signInWithCustomToken(auth, initialAuthToken);
+              userId = auth.currentUser.uid;
+            } else {
+              // Masuk secara anonim jika tidak ada token
+              const anonUser = await signInAnonymously(auth);
+              userId = anonUser.user.uid;
+            }
+          } catch (error) {
+            console.error("Error during authentication:", error);
+            // Gunakan ID acak sebagai fallback jika autentikasi gagal total
+            userId = crypto.randomUUID();
+          }
+        }
+
+        isAuthReady = true;
+        console.log("Authentication Ready. User ID:", userId);
+
+        // Tampilkan User ID (MANDATORY for multi-user apps)
+        const header = document.querySelector("header p");
+        header.innerHTML += `<br><span class="text-xs text-indigo-500 mt-2">ID Pengguna: ${userId}</span>`;
+
+        // Mulai mendengarkan transaksi
+        if (userId) {
+          listenForTransactions();
+        }
+      });
+
+      // --- CRUD OPERATIONS ---
+
+      // 1. CREATE (Tambah Transaksi Baru)
+      transactionForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        if (!isAuthReady || !userId) {
+          console.error("Autentikasi belum siap.");
+          return;
+        }
+
+        const type = document.getElementById("transaction-type").value;
+        const description = document.getElementById("description").value;
+        const amount = parseInt(document.getElementById("amount").value, 10);
+        const datetimeLocal = document.getElementById("datetime").value;
+
+        // Konversi datetime-local string ke objek Date, lalu ke Firestore Timestamp
+        const transactionDate = new Date(datetimeLocal);
+        const timestamp = Timestamp.fromDate(transactionDate);
+
+        if (isNaN(amount) || amount <= 0) {
+          console.error("Jumlah tidak valid.");
+          return;
+        }
+
+        try {
+          // Path untuk data pribadi: /artifacts/{appId}/users/{userId}/transactions
+          const transactionRef = collection(
+            db,
+            "artifacts",
+            appId,
+            "users",
+            userId,
+            "transactions"
+          );
+
+          await addDoc(transactionRef, {
+            type,
+            description,
+            amount,
+            timestamp, // Menggunakan Firestore Timestamp (Tanggal, Bulan, Tahun, Jam)
+            dateCreated: serverTimestamp(), // Waktu server untuk catatan
+          });
+
+          transactionForm.reset();
+          document.getElementById("datetime").value = dateToDatetimeLocal(
+            new Date()
+          ); // Reset tanggal ke sekarang
+          console.log("Transaksi berhasil ditambahkan!");
+        } catch (error) {
+          console.error("Error saat menambahkan dokumen:", error);
+        }
+      });
+
+      // 2. READ (Mendengarkan Transaksi Real-time)
+      function listenForTransactions() {
+        // Path: /artifacts/{appId}/users/{userId}/transactions
+        const transactionRef = collection(
+          db,
+          "artifacts",
+          appId,
+          "users",
+          userId,
+          "transactions"
+        );
+        // Query: Urutkan berdasarkan timestamp (yang mencakup tanggal/waktu/jam) secara menurun
+        const q = query(transactionRef, orderBy("timestamp", "desc"));
+
+        // Menggunakan onSnapshot untuk real-time update
+        onSnapshot(
+          q,
+          (snapshot) => {
+            const transactions = [];
+            let totalIncome = 0;
+            let totalExpense = 0;
+
+            snapshot.forEach((doc) => {
+              const data = doc.data();
+              const transaction = {
+                id: doc.id,
+                ...data,
+                // Konversi Firestore Timestamp kembali ke objek Date
+                date: data.timestamp
+                  ? data.timestamp.toDate()
+                  : new Date(data.dateCreated?.seconds * 1000 || 0),
+              };
+              transactions.push(transaction);
+
+              // LOGIKA SALDO OTOMATIS: Pemasukan ditambahkan, Pengeluaran dikurangi.
+              if (transaction.type === "income") {
+                totalIncome += transaction.amount;
+              } else if (transaction.type === "expense") {
+                totalExpense += transaction.amount;
+              }
+            });
+
+            renderTransactions(transactions);
+            updateSummary(totalIncome, totalExpense);
+
+            loadingIndicator.classList.add("hidden");
+            if (transactions.length === 0) {
+              noDataMessage.classList.remove("hidden");
+            } else {
+              noDataMessage.classList.add("hidden");
+            }
+          },
+          (error) => {
+            console.error("Error mendengarkan transaksi:", error);
+            loadingIndicator.textContent = "Gagal memuat data.";
+          }
+        );
+      }
+
+      // Fungsi untuk merender daftar transaksi
+      function renderTransactions(transactions) {
+        transactionList.innerHTML = ""; // Kosongkan daftar
+
+        transactions.forEach((transaction) => {
+          const isIncome = transaction.type === "income";
+          const colorClass = isIncome ? "text-green-600" : "text-red-600";
+          const icon = isIncome
+            ? '<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-green-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="12 19 12 5"/><polyline points="5 12 12 5 19 12"/></svg>'
+            : '<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-red-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="12 5 12 19"/><polyline points="19 12 12 19 5 12"/></svg>';
+
+          // Format tanggal dan waktu lengkap (Hari, DD/MM/YYYY, HH:MM)
+          const dateOptions = {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            weekday: "short",
+            hour12: false,
+          };
+          const formattedDateTime = transaction.date.toLocaleDateString(
+            "id-ID",
+            dateOptions
+          );
+
+          const transactionEl = document.createElement("div");
+          transactionEl.className = `transaction-card bg-gray-50 p-4 rounded-xl flex items-center justify-between shadow-sm transition duration-200 border-l-4 ${
+            isIncome ? "border-green-500" : "border-red-500"
+          }`;
+
+          transactionEl.innerHTML = `
+                    <div class="flex items-center space-x-4 flex-1 min-w-0 pr-4">
+                        <div class="hidden sm:block p-2 rounded-full bg-white shadow-inner">
+                            ${icon}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-lg font-bold text-gray-800 truncate">${
+                              transaction.description
+                            }</p>
+                            <p class="text-xs text-gray-500 mt-1 font-medium">
+                                ${formattedDateTime}
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="text-right flex items-center space-x-3">
+                        <span class="text-xl font-extrabold ${colorClass} tracking-tight">
+                            ${formatCurrency(transaction.amount)}
+                        </span>
+                        
+                        <!-- Tombol Edit -->
+                        <button class="text-indigo-500 hover:text-indigo-700 p-2 rounded-full bg-indigo-100 transition duration-150" 
+                                onclick="openEditModal('${transaction.id}', '${
+            transaction.description
+          }', ${transaction.amount}, '${
+            transaction.type
+          }', '${dateToDatetimeLocal(transaction.date)}')">
+                            <!-- SVG Edit Icon -->
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                        </button>
+
+                        <!-- Tombol Hapus: Sekarang memanggil modal konfirmasi kustom -->
+                        <button class="text-red-500 hover:text-red-700 p-2 rounded-full bg-red-100 transition duration-150" 
+                                onclick="deleteTransaction('${
+                                  transaction.id
+                                }')">
+                            <!-- SVG Delete Icon -->
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                        </button>
+                    </div>
+                `;
+          transactionList.appendChild(transactionEl);
+        });
+      }
+
+      // Fungsi untuk memperbarui ringkasan saldo
+      function updateSummary(income, expense) {
+        // Saldo = Pemasukan - Pengeluaran (Logika Otomatis)
+        const balance = income - expense;
+
+        totalIncomeEl.textContent = formatCurrency(income);
+        totalExpenseEl.textContent = formatCurrency(expense);
+        totalBalanceEl.textContent = formatCurrency(balance);
+
+        // Perbarui warna kartu saldo
+        balanceCard.classList.remove(
+          "border-indigo-600",
+          "border-red-600",
+          "border-green-600"
+        );
+        if (balance > 0) {
+          totalBalanceEl.classList.remove("text-gray-900", "text-red-600");
+          totalBalanceEl.classList.add("text-green-600");
+          balanceCard.classList.add("border-green-600");
+        } else if (balance < 0) {
+          totalBalanceEl.classList.remove("text-gray-900", "text-green-600");
+          totalBalanceEl.classList.add("text-red-600");
+          balanceCard.classList.add("border-red-600");
+        } else {
+          totalBalanceEl.classList.remove("text-red-600", "text-green-600");
+          totalBalanceEl.classList.add("text-gray-900");
+          balanceCard.classList.add("border-indigo-600");
+        }
+      }
+
+      // 3. UPDATE (Edit Transaksi)
+      // Fungsi global untuk membuka modal edit
+      window.openEditModal = (id, description, amount, type, datetimeLocal) => {
+        document.getElementById("edit-id").value = id;
+        document.getElementById("edit-description").value = description;
+        document.getElementById("edit-amount").value = amount;
+        document.getElementById("edit-type").value = type;
+        document.getElementById("edit-datetime").value = datetimeLocal;
+
+        editModal.classList.remove("hidden");
+        // Menambahkan class untuk efek transformasi saat ditampilkan
+        editModal.querySelector(":first-child").classList.remove("scale-95");
+        editModal.querySelector(":first-child").classList.add("scale-100");
+      };
+
+      // Fungsi global untuk menutup modal edit
+      window.closeEditModal = () => {
+        // Menambahkan class untuk efek transformasi saat disembunyikan
+        editModal.querySelector(":first-child").classList.remove("scale-100");
+        editModal.querySelector(":first-child").classList.add("scale-95");
+        setTimeout(() => {
+          editModal.classList.add("hidden");
+        }, 300);
+      };
+
+      // Listener untuk form edit
+      editForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        if (!isAuthReady || !userId) return;
+
+        const id = document.getElementById("edit-id").value;
+        const type = document.getElementById("edit-type").value;
+        const description = document.getElementById("edit-description").value;
+        const amount = parseInt(
+          document.getElementById("edit-amount").value,
+          10
+        );
+        const datetimeLocal = document.getElementById("edit-datetime").value;
+
+        if (isNaN(amount) || amount <= 0) {
+          console.error("Jumlah tidak valid.");
+          return;
+        }
+
+        // Konversi datetime-local string ke Firestore Timestamp
+        const transactionDate = new Date(datetimeLocal);
+        const timestamp = Timestamp.fromDate(transactionDate);
+
+        try {
+          // Path: /artifacts/{appId}/users/{userId}/transactions/{id}
+          const transactionDoc = doc(
+            db,
+            "artifacts",
+            appId,
+            "users",
+            userId,
+            "transactions",
+            id
+          );
+
+          await updateDoc(transactionDoc, {
+            type,
+            description,
+            amount,
+            timestamp, // Update timestamp (Tanggal, Bulan, Tahun, Jam)
+          });
+
+          console.log(`Dokumen ${id} berhasil diperbarui.`);
+          closeEditModal();
+        } catch (error) {
+          console.error("Error saat memperbarui dokumen:", error);
+        }
+      });
+
+      // 4. DELETE (Hapus Transaksi) - Menggunakan Modal Kustom
+
+      // Fungsi global untuk membuka modal konfirmasi hapus
+      window.openDeleteModal = () => {
+        deleteConfirmModal.classList.remove("hidden");
+        deleteConfirmModal
+          .querySelector(":first-child")
+          .classList.remove("scale-95");
+        deleteConfirmModal
+          .querySelector(":first-child")
+          .classList.add("scale-100");
+      };
+
+      // Fungsi global untuk menutup modal konfirmasi hapus
+      window.closeDeleteModal = () => {
+        transactionToDeleteId = null;
+        deleteConfirmModal
+          .querySelector(":first-child")
+          .classList.remove("scale-100");
+        deleteConfirmModal
+          .querySelector(":first-child")
+          .classList.add("scale-95");
+        setTimeout(() => {
+          deleteConfirmModal.classList.add("hidden");
+        }, 300);
+      };
+
+      // Fungsi yang dipanggil oleh tombol Hapus di daftar riwayat
+      window.deleteTransaction = (id) => {
+        transactionToDeleteId = id; // Simpan ID transaksi
+        openDeleteModal();
+      };
+
+      // Fungsi yang menjalankan penghapusan sesungguhnya (dipanggil dari modal)
+      window.executeDelete = async () => {
+        const id = transactionToDeleteId;
+        if (!id || !isAuthReady || !userId) {
+          closeDeleteModal();
+          console.log(
+            "Penghapusan dibatalkan karena ID tidak ditemukan atau autentikasi belum siap."
+          );
+          return;
+        }
+
+        try {
+          // Path: /artifacts/{appId}/users/{userId}/transactions/{id}
+          const transactionDoc = doc(
+            db,
+            "artifacts",
+            appId,
+            "users",
+            userId,
+            "transactions",
+            id
+          );
+          await deleteDoc(transactionDoc);
+          console.log(
+            `Dokumen ${id} berhasil dihapus. Saldo akan dihitung ulang secara otomatis.`
+          );
+
+          // Tutup modal setelah penghapusan berhasil
+          closeDeleteModal();
+        } catch (error) {
+          console.error("Error saat menghapus dokumen:", error);
+          // Tutup modal meskipun ada error
+          closeDeleteModal();
+        }
+      };
+
+      // Tutup modal edit jika mengklik di luar area modal
+      editModal.addEventListener("click", (e) => {
+        if (e.target === editModal) {
+          closeEditModal();
+        }
+      });
+
+      // Tutup modal hapus jika mengklik di luar area modal
+      deleteConfirmModal.addEventListener("click", (e) => {
+        if (e.target === deleteConfirmModal) {
+          closeDeleteModal();
+        }
+      });
+    </script>
+  </body>
+</html>
